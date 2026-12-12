@@ -82,3 +82,27 @@ describe("cli regressions", () => {
     expect(existsSync(join(root, "AGENTS.md"))).toBe(true);
   });
 });
+
+describe("v0.2.0 flags and prompt", () => {
+  it("--code/--review/--ask override the preset; --workflow roles adds the handoff section", () => {
+    const r = run(tmp(pkg, true), ["init", "--dry-run", "--preset", "shipping", "--review", "strict", "--agents", "claude,cursor", "--workflow", "roles"]);
+    expect(r.status).toBe(0);
+    expect(r.stdout).toContain("Make surgical edits only");
+    expect(r.stdout).toContain("Conventional Commits");
+    expect(r.stdout).toContain("## Multi-agent handoff");
+    expect(r.stdout).toContain("Working style (custom)");
+  });
+  it("invalid values and roles with one agent fail with the allowed list", () => {
+    const bad = run(tmp(pkg), ["init", "--dry-run", "--code", "fast"]);
+    expect(bad.status).toBe(2);
+    expect(bad.stderr).toContain("surgical, balanced, explore");
+    expect(run(tmp(pkg), ["init", "--dry-run", "--agents", "claude", "--workflow", "roles"]).status).toBe(2);
+  });
+  it("prompt prints plain text with no network and honours --agent", () => {
+    const r = run(tmp(pkg), ["prompt", "--agent", "copilot"]);
+    expect(r.status).toBe(0);
+    expect(r.stdout).toContain("This prompt is for GitHub Copilot.");
+    expect(r.stdout).toContain("--review    gate | strict | light");
+    expect(run(tmp(pkg), ["prompt", "--agent", "vim"]).status).toBe(2);
+  });
+});

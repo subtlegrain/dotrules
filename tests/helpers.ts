@@ -25,6 +25,8 @@ export const answers = (o: Partial<Answers> = {}): Answers => ({
   scope: "project",
   agents: ["claude", "codex", "gemini", "cursor", "copilot", "windsurf"],
   preset: "shipping",
+  style: { code: "surgical", review: "gate", ask: "upfront" },
+  workflow: "independent",
   hygiene: ["concise", "targeted", "delegate", "quietLogs", "noSlowTests", "secrets"],
   hideAttribution: true,
   visibility: "private",

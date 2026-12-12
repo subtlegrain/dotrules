@@ -28,7 +28,8 @@ Run each as `npx @subtlegrain/dotrules <command>`, or as `dotrules <command>` af
 
 | Command | What it does |
 |---|---|
-| `dotrules` / `init` | Wizard: scope (project, global, stealth) → agents → workflow preset → token hygiene → git/attribution/`gh`. |
+| `dotrules` / `init` | Wizard: scope (project, global, stealth) → agents (+ multi-agent workflow) → working style → token hygiene → git/attribution/`gh`. |
+| `dotrules prompt` | Print a ready-to-paste setup interview for your AI agent: it asks you 3–4 questions, then runs `init` for you. No API keys. |
 | `dotrules adopt` | Merge your existing rule files into `AGENTS.md` + bridges. |
 | `dotrules context` | Context X-ray: which files each agent loads, and what they cost every session. |
 | `dotrules doctor` | Pass/warn/fail audit of rule files, wiring, git safety and `git`/`gh` readiness. Exits 1 on any fail. |
@@ -36,13 +37,13 @@ Run each as `npx @subtlegrain/dotrules <command>`, or as `dotrules <command>` af
 | `dotrules undo` | Revert the last run. Files you edited since are left alone. |
 | `dotrules explain [topic]` | Plain-English guide: what each file does, where it lives, when it loads, common traps. |
 
-Non-interactive: `npx @subtlegrain/dotrules --yes --preset shipping --agents claude,codex,cursor [--scope stealth] [--hide-attribution] [--private] [--dry-run]`.
+Non-interactive: `npx @subtlegrain/dotrules --yes --preset shipping --agents claude,codex,cursor [--code …] [--review …] [--ask …] [--workflow roles] [--scope stealth] [--hide-attribution] [--private] [--dry-run]`.
 In `--yes` mode, existing files are skipped unless you pass `--force`, which makes a `.bak` backup and then overwrites.
 
 ## What gets written (2+ agents, project scope)
 
 ```
-AGENTS.md                         shared rules: detected commands, preset, hygiene, git
+AGENTS.md                         shared rules: detected commands, working style, (handoff), hygiene, git
 CLAUDE.md                         @AGENTS.md + Claude-only rules
 .gemini/settings.json             { "context": { "fileName": "AGENTS.md" } }
 .cursor/rules/project.mdc         alwaysApply: true → @AGENTS.md
@@ -55,11 +56,33 @@ CLAUDE.md                         @AGENTS.md + Claude-only rules
 
 JSON and ignore files are **merged**: your existing keys and lines are kept.
 
-## Presets
+## Working style
 
-- **Shipping / Solo Founder:** a 3–5 bullet plan before editing, surgical edits only, 1 review round (P0/P1 only), plain English first, 3-line closing summary.
-- **Learning / Mentor:** concepts explained in 2–3 lines before coding, small steps, `TODO(you):` challenges, a check-in question after each step. It explicitly overrides a global closing-summary rule.
-- **Team / Strict Production:** a branch per feature, Conventional Commits, lint + typecheck + tests before "done", PR template discipline.
+Three plain-English choices decide how the agent works. Pick a preset as a starting point, then customize any of them (the wizard asks; "Customize" defaults to No), or set them with flags:
+
+| Flag | Values |
+|---|---|
+| `--code` | `surgical` minimal diffs · `balanced` focused, small cleanups OK · `explore` prototype speed, shortcuts marked `TODO:` |
+| `--review` | `gate` 1 round, P0/P1 only · `strict` tests + lint + branches + Conventional Commits + PRs · `light` fastest check, flag risks |
+| `--ask` | `upfront` plan first, wait for "yes" · `blocked` assume and keep going · `checkin` explain, small step, then a question |
+| `--workflow` | `independent` same rules for all agents · `roles` builder/reviewer handoff notes, no undoing each other's work (2+ agents) |
+
+| Preset | `--code` | `--review` | `--ask` |
+|---|---|---|---|
+| `shipping` (Solo Founder) | surgical | gate | upfront |
+| `learning` (Mentor) | balanced | light | checkin |
+| `production` (Team) | balanced | strict | blocked |
+
+`checkin` and `blocked` add a one-line override, so `doctor` won't flag a conflict with global plan-first or closing-summary rules.
+
+## Let your agent set it up (no API keys)
+
+```bash
+npx @subtlegrain/dotrules prompt | pbcopy                   # works in all 6 agents
+npx @subtlegrain/dotrules prompt --agent claude | pbcopy    # or tailor: claude|codex|gemini|cursor|copilot|devin
+```
+
+Paste it into your agent. It asks 3–4 plain-English questions, checks your repo's real conventions, previews `init --dry-run` with the exact valid flags, writes only after you say yes, and finishes with `doctor`. dotrules makes no network calls.
 
 ## Development
 

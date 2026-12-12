@@ -123,6 +123,26 @@ export const TOPICS: Record<string, Topic> = {
       "Private repos: GitHub Actions minutes are limited, so verify locally instead of pushing to 'see if CI passes'.",
     ],
   },
+  "working-style": {
+    title: "Working style: code, review, questions (+ multi-agent roles)",
+    lines: [
+      "Three plain-English choices decide the agent's habits. Presets are just starting points for them.",
+      "Code (--code): surgical = minimal diffs · balanced = focused, small cleanups OK · explore = prototype speed, shortcuts marked TODO.",
+      "Review (--review): gate = 1 round, P0/P1 only · strict = tests + lint + branches + Conventional Commits + PRs · light = fastest check, flag risks.",
+      "Questions (--ask): upfront = plan first, wait for yes · blocked = assume and keep going · checkin = explain, small step, then a question.",
+      "With 2+ agents, --workflow roles adds a short handoff section: builder vs reviewer, a handoff note (files touched, checks run), and no undoing each other's work.",
+      "blocked and checkin add one 'this project overrides…' line, so doctor won't report a conflict with your global plan-first or summary rules.",
+    ],
+  },
+  prompt: {
+    title: "Agent-guided setup (dotrules prompt): no API keys",
+    lines: [
+      "npx @subtlegrain/dotrules prompt prints a short interview prompt built from your repo (stack, real commands, tools in use).",
+      "Paste it into Claude Code, Codex, Gemini CLI, Cursor, Copilot or Devin Desktop; --agent <tool> tailors the wording.",
+      "The agent asks you 3-4 questions, checks the repo's conventions, previews init with --dry-run, and writes only after you say yes.",
+      "The prompt lists the exact valid flags and values, so the agent can't invent options. dotrules itself makes no network calls.",
+    ],
+  },
   gh: {
     title: "Git + GitHub CLI (gh) pull request flow",
     lines: [

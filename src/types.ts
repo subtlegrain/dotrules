@@ -7,6 +7,22 @@ export type Visibility = "private" | "public" | "unknown";
 export const AGENTS: AgentId[] = ["claude", "codex", "gemini", "cursor", "copilot", "windsurf"];
 export const PRESETS: Preset[] = ["shipping", "learning", "production"];
 
+/** Working-style dimensions. These exact values are the CLI flag values (and appear in `dotrules prompt`). */
+export type CodeStyle = "surgical" | "balanced" | "explore";
+export type ReviewStyle = "gate" | "strict" | "light";
+export type AskStyle = "upfront" | "blocked" | "checkin";
+export type Workflow = "independent" | "roles";
+export const CODE_STYLES: CodeStyle[] = ["surgical", "balanced", "explore"];
+export const REVIEW_STYLES: ReviewStyle[] = ["gate", "strict", "light"];
+export const ASK_STYLES: AskStyle[] = ["upfront", "blocked", "checkin"];
+export const WORKFLOWS: Workflow[] = ["independent", "roles"];
+
+export interface Style {
+  code: CodeStyle;
+  review: ReviewStyle;
+  ask: AskStyle;
+}
+
 export const AGENT_LABELS: Record<AgentId, string> = {
   claude: "Claude Code",
   codex: "Codex CLI / Universal (AGENTS.md)",
@@ -39,7 +55,11 @@ export interface Stack {
 export interface Answers {
   scope: Scope;
   agents: AgentId[];
+  /** Starting point; `style` holds the (possibly customized) choices actually written. */
   preset: Preset;
+  style: Style;
+  /** Only meaningful with 2+ agents in a project: "roles" adds a builder/reviewer handoff section. */
+  workflow: Workflow;
   hygiene: HygieneId[];
   hideAttribution: boolean;
   visibility: Visibility;

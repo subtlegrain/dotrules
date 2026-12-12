@@ -11,9 +11,10 @@ import { detectAgentsInUse, detectEnv, detectStack, type Env, ghInstallHint, git
 import { counts, doctor, formatDoctor } from "./doctor.js";
 import { TOPICS, formatTopic, topicList } from "./explain.js";
 import { HOOK_LINE, checkDrift, installHook } from "./sync.js";
-import { HYGIENE, HYGIENE_ORDER, PRESETS_INFO } from "./templates/presets.js";
+import { ASK_INFO, CODE_INFO, HYGIENE, HYGIENE_ORDER, PRESETS_INFO, REVIEW_INFO } from "./templates/presets.js";
+import { buildPrompt } from "./prompt.js";
 import { generate, usesSharedSource } from "./templates/index.js";
-import { AGENTS, AGENT_LABELS, type AgentId, type Answers, PRESETS, type Preset, type Scope, type Stack, type Visibility } from "./types.js";
+import { AGENTS, AGENT_LABELS, ASK_STYLES, type AgentId, type Answers, type AskStyle, CODE_STYLES, type CodeStyle, PRESETS, type Preset, REVIEW_STYLES, type ReviewStyle, type Scope, type Stack, type Style, type Visibility, WORKFLOWS, type Workflow } from "./types.js";
 import { type ApplyResult, type Decision, type ManifestEntry, type PlanItem, type Roots, applyPlan, lineDiff, manifestPath, planAll, readManifest, removeWithBackup, undo } from "./writer.js";
 
 declare const __VERSION__: string;
@@ -32,11 +33,16 @@ ${pc.bold("Commands")}
   sync              Re-point tool files at AGENTS.md  (--check: exit 1 on drift, for CI)
   undo              Revert the last dotrules run (only files still unchanged since)
   explain [topic]   Plain-English guide to every file and workflow
+  prompt            Print a ready-to-paste setup interview for your AI agent (no API keys)
 
 ${pc.bold("Options")}
   --dry-run                    Print every file and its content; write nothing
   -y, --yes                    No questions; use detected/flag values (existing files are skipped)
-  --preset <name>              shipping | learning | production (implies --yes)
+  --preset <name>              shipping | learning | production: a starting point (implies --yes)
+  --code <style>               surgical | balanced | explore        (overrides the preset)
+  --review <style>             gate | strict | light                (overrides the preset)
+  --ask <style>                upfront | blocked | checkin          (overrides the preset)
+  --workflow <mode>            independent | roles  (roles: builder/reviewer handoff, 2+ agents)
   --agents <list>              claude,codex,gemini,cursor,copilot,devin (alias: windsurf)
   --scope <name>               project | global | stealth
   --force                      With --yes: back up (.bak) and overwrite existing files
@@ -47,6 +53,7 @@ ${pc.bold("Options")}
   --check                      (sync) exit 1 if tool files drifted from AGENTS.md
   --install-hook               (sync) add a local pre-commit drift check
   --verbose                    (doctor) show every passing check
+  --agent <tool>               (prompt) tailor for claude|codex|gemini|cursor|copilot|devin; default: any
 `;
 
 const ROOT = process.cwd();
@@ -81,6 +88,11 @@ type Flags = {
   "dry-run"?: boolean;
   yes?: boolean;
   preset?: string;
+  code?: string;
+  review?: string;
+  ask?: string;
+  workflow?: string;
+  agent?: string;
   agents?: string;
   scope?: string;
   force?: boolean;
@@ -103,6 +115,11 @@ function parse(): { cmd: string; rest: string[]; f: Flags } {
       "dry-run": { type: "boolean" },
       yes: { type: "boolean", short: "y" },
       preset: { type: "string" },
+      code: { type: "string" },
+      review: { type: "string" },
+      ask: { type: "string" },
+      workflow: { type: "string" },
+      agent: { type: "string" },
       agents: { type: "string" },
       scope: { type: "string" },
       force: { type: "boolean" },
@@ -128,25 +145,51 @@ function fail(msg: string): never {
 
 // ---------- init ----------
 
+/** Validate one flag value against its allowed list (exact values, so agents can't guess wrong). */
+function pick<T extends string>(flag: string, value: string | undefined, allowed: readonly T[]): T | undefined {
+  if (value === undefined) return undefined;
+  if (!allowed.includes(value as T)) fail(`Unknown ${flag} "${value}". Use ${allowed.join(", ")}.`);
+  return value as T;
+}
+
+function parseAgents(list: string): AgentId[] {
+  const agents = list.split(",").map((s) => s.trim().toLowerCase()).filter(Boolean).map((s) => (s === "devin" ? "windsurf" : s)) as AgentId[];
+  const bad = agents.filter((a) => !AGENTS.includes(a));
+  if (bad.length || !agents.length) fail(`Unknown agent(s): ${bad.join(", ") || "(none)"}. Use claude, codex, gemini, cursor, copilot, devin.`);
+  return [...new Set(agents)];
+}
+
+/** The preset is the starting point; --code/--review/--ask override single dimensions. */
+function styleFromFlags(f: Flags, preset: Preset): Style {
+  const base = PRESETS_INFO[preset].style;
+  return {
+    code: pick<CodeStyle>("--code", f.code, CODE_STYLES) ?? base.code,
+    review: pick<ReviewStyle>("--review", f.review, REVIEW_STYLES) ?? base.review,
+    ask: pick<AskStyle>("--ask", f.ask, ASK_STYLES) ?? base.ask,
+  };
+}
+
 function answersFromFlags(f: Flags, stack: Stack): Answers {
   const scope = (f.scope ?? "project") as Scope;
   if (!["project", "global", "stealth"].includes(scope)) fail(`Unknown --scope "${f.scope}". Use project, global or stealth.`);
   const preset = (f.preset ?? "shipping") as Preset;
   if (!PRESETS.includes(preset)) fail(`Unknown --preset "${f.preset}". Use ${PRESETS.join(", ")}.`);
+  const style = styleFromFlags(f, preset);
   let agents: AgentId[];
-  if (f.agents) {
-    agents = f.agents.split(",").map((s) => s.trim().toLowerCase()).map((s) => (s === "devin" ? "windsurf" : s)) as AgentId[];
-    const bad = agents.filter((a) => !AGENTS.includes(a));
-    if (bad.length) fail(`Unknown agent(s): ${bad.join(", ")}. Use claude, codex, gemini, cursor, copilot, devin.`);
-  } else {
+  if (f.agents) agents = parseAgents(f.agents);
+  else {
     const found = scope === "global" ? [] : detectAgentsInUse(ROOT);
     agents = [...new Set<AgentId>(["claude", "codex", ...found])];
   }
   void stack;
+  const workflow = pick<Workflow>("--workflow", f.workflow, WORKFLOWS) ?? "independent";
+  if (workflow === "roles" && agents.length < 2) fail("--workflow roles needs 2 or more agents (it splits builder and reviewer between them).");
   return {
     scope,
     agents,
     preset,
+    style,
+    workflow,
     hygiene: [...HYGIENE_ORDER],
     hideAttribution: Boolean(f["hide-attribution"]),
     visibility: f.private ? "private" : f.public ? "public" : "unknown",
@@ -190,13 +233,34 @@ async function wizard(stack: Stack, env: Env): Promise<Answers> {
   );
   if (scope !== "global" && usesSharedSource(agents))
     say(["AGENTS.md will be the single source of truth.", "Claude gets `@AGENTS.md`, Gemini gets a settings pointer, Cursor/Copilot/Devin Desktop get 1-line bridge rules."]);
+  let workflow: Workflow = "independent";
+  if (scope !== "global" && agents.length >= 2) {
+    say("Do your agents work separately, or does one build while another reviews? Roles add a short handoff section so they don't undo each other's work.");
+    workflow = must(
+      await p.select<Workflow>({
+        message: "Multi-agent workflow",
+        options: [
+          { value: "independent", label: "Independent", hint: "same rules for every agent" },
+          { value: "roles", label: "Collaborative roles", hint: "builder vs reviewer, handoff notes, no undoing each other" },
+        ],
+      }),
+    );
+  }
 
   // c. Preset
   p.log.step("3/5  How should the agent work with you?");
-  say("This sets the agent's habits: how much it plans, explains and checks before saying done.");
+  say("This sets the agent's habits: how it changes code, how much it checks, and when it asks you. Pick a starting point; you can fine-tune it next.");
   const preset = must(
-    await p.select<Preset>({ message: "Workflow preset", options: PRESETS.map((k) => ({ value: k, label: PRESETS_INFO[k].label, hint: PRESETS_INFO[k].hint })) }),
+    await p.select<Preset>({ message: "Starting point", options: PRESETS.map((k) => ({ value: k, label: PRESETS_INFO[k].label, hint: PRESETS_INFO[k].hint })) }),
   );
+  let style: Style = { ...PRESETS_INFO[preset].style };
+  const customize = must(await p.confirm({ message: "Customize working style (code, review, questions)?", initialValue: false }));
+  if (customize) {
+    const code = must(await p.select<CodeStyle>({ message: "Coding style", initialValue: style.code, options: CODE_STYLES.map((v) => ({ value: v, label: CODE_INFO[v].label, hint: CODE_INFO[v].hint })) }));
+    const review = must(await p.select<ReviewStyle>({ message: "Review style", initialValue: style.review, options: REVIEW_STYLES.map((v) => ({ value: v, label: REVIEW_INFO[v].label, hint: REVIEW_INFO[v].hint })) }));
+    const ask = must(await p.select<AskStyle>({ message: "When should the agent ask you?", initialValue: style.ask, options: ASK_STYLES.map((v) => ({ value: v, label: ASK_INFO[v].label, hint: ASK_INFO[v].hint })) }));
+    style = { code, review, ask };
+  }
 
   // d. Hygiene
   p.log.step("4/5  Token & quota hygiene");
@@ -244,7 +308,7 @@ async function wizard(stack: Stack, env: Env): Promise<Answers> {
     }
   }
   void stack;
-  return { scope, agents, preset, hygiene, hideAttribution, visibility, checklist, guardrails };
+  return { scope, agents, preset, style, workflow, hygiene, hideAttribution, visibility, checklist, guardrails };
 }
 
 async function askConflict(item: PlanItem): Promise<Decision> {
@@ -320,7 +384,7 @@ async function gitGhStep(env: Env, interactive: boolean): Promise<string | undef
 }
 
 async function cmdInit(f: Flags): Promise<void> {
-  const nonInteractive = Boolean(f.yes || f.preset || f["dry-run"] && !isTTY);
+  const nonInteractive = Boolean(f.yes || f.preset || f.code || f.review || f.ask || f.workflow || (f["dry-run"] && !isTTY));
   if (!nonInteractive && !isTTY) fail("No interactive terminal. Use --yes (or --preset <name>) for non-interactive setup, or --dry-run to preview.");
   const interactive = !nonInteractive;
   const stack = detectStack(ROOT);
@@ -500,6 +564,14 @@ async function cmdUndo(f: Flags): Promise<void> {
   for (const x of r.kept) console.log(`${pc.yellow("–")} kept ${x} ${pc.dim("(changed since, or backup missing)")}`);
 }
 
+function cmdPrompt(f: Flags): void {
+  const agent = f.agent ? parseAgents(f.agent) : undefined;
+  if (agent && agent.length > 1) fail("--agent takes one tool. Leave it out for a prompt that works in every agent.");
+  const text = buildPrompt({ stack: detectStack(ROOT), agentsInUse: detectAgentsInUse(ROOT), existingRules: findSources(ROOT).map((s) => s.path), agent: agent?.[0] });
+  process.stdout.write(text);
+  if (isTTY) console.error(pc.dim("\nPaste this into your agent. Tip: pipe to your clipboard, e.g. `npx @subtlegrain/dotrules prompt | pbcopy`."));
+}
+
 async function cmdExplain(topic?: string): Promise<void> {
   if (topic) {
     if (!TOPICS[topic]) {
@@ -547,6 +619,8 @@ async function main(): Promise<void> {
       return cmdUndo(f);
     case "explain":
       return cmdExplain(rest[0]);
+    case "prompt":
+      return cmdPrompt(f);
     default:
       fail(`Unknown command "${cmd}".\n\n${HELP}`);
   }

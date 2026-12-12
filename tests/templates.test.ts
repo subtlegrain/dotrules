@@ -1,8 +1,9 @@
 import { describe, expect, it } from "vitest";
 import { frontmatter } from "../src/context.js";
-import { lintAll } from "../src/lint.js";
+import { checkConflicts, lintAll } from "../src/lint.js";
+import { ASK_INFO, CODE_INFO, PRESETS_INFO, REVIEW_INFO, styleLabel } from "../src/templates/presets.js";
 import { generate } from "../src/templates/index.js";
-import { PRESETS, type Scope } from "../src/types.js";
+import { ASK_STYLES, CODE_STYLES, PRESETS, REVIEW_STYLES, type Scope, WORKFLOWS } from "../src/types.js";
 import { answers, pnpmStack } from "./helpers.js";
 
 const byPath = (files: { path: string; content: string }[]) => Object.fromEntries(files.map((f) => [f.path, f.content]));
@@ -92,7 +93,7 @@ describe("line-count discipline and self-lint (worst case: everything on)", () =
     for (const scope of ["project", "stealth", "global"] as Scope[])
       for (const agents of [["claude"], ["cursor"], ["windsurf"], ["claude", "codex", "gemini", "cursor", "copilot", "windsurf"]] as const) {
         it(`${preset}/${scope}/${agents.join("+")}`, () => {
-          const { files } = generate(answers({ preset, scope, agents: [...agents] }), pnpmStack);
+          const { files } = generate(answers({ preset, style: PRESETS_INFO[preset].style, scope, agents: [...agents], workflow: agents.length > 1 ? "roles" : "independent" }), pnpmStack);
           for (const x of files) expect(x.content.split("\n").length, x.path).toBeLessThanOrEqual(80);
           // Global files each belong to a different tool; project files all reach the same agents.
           const md = files.filter((x) => x.kind === "text").map((x) => ({ display: x.path, text: x.content, scope: "project" as const, agents: scope === "global" ? [x.path] : undefined }));
@@ -100,4 +101,46 @@ describe("line-count discipline and self-lint (worst case: everything on)", () =
           expect(bad, JSON.stringify(bad)).toEqual([]);
         });
       }
+});
+
+describe("working-style combinations (all 27 x both workflows)", () => {
+  const all = ["claude", "codex", "gemini", "cursor", "copilot", "windsurf"] as const;
+  for (const code of CODE_STYLES)
+    for (const review of REVIEW_STYLES)
+      for (const ask of ASK_STYLES)
+        it(`${code}/${review}/${ask}`, () => {
+          for (const workflow of WORKFLOWS) {
+            const a = answers({ style: { code, review, ask }, workflow, agents: [...all] });
+            const agentsMd = generate(a, pnpmStack).files.find((f) => f.path === "AGENTS.md")!.content;
+            expect(agentsMd.split("\n").length).toBeLessThanOrEqual(80);
+            for (const r of [...CODE_INFO[code].rules, ...REVIEW_INFO[review].rules, ...ASK_INFO[ask].rules]) expect(agentsMd).toContain(r);
+            expect(agentsMd.includes("## Multi-agent handoff")).toBe(workflow === "roles");
+            const md = [{ display: "AGENTS.md", text: agentsMd, scope: "project" as const }];
+            expect(lintAll(md, pnpmStack).filter((x) => x.level !== "pass")).toEqual([]);
+          }
+        });
+
+  it("presets are exact style combinations and label themselves; custom mixes say custom", () => {
+    expect(PRESETS_INFO.shipping.style).toEqual({ code: "surgical", review: "gate", ask: "upfront" });
+    expect(styleLabel(PRESETS_INFO.production.style)).toBe("Team / Strict Production");
+    expect(styleLabel({ code: "explore", review: "strict", ask: "upfront" })).toBe("custom");
+  });
+
+  it("handoff rules: builder/reviewer, handoff note, no undoing others' work; only with 2+ agents", () => {
+    const md = generate(answers({ workflow: "roles", agents: ["claude", "cursor"] }), pnpmStack).files.find((f) => f.path === "AGENTS.md")!.content;
+    expect(md).toMatch(/builder agent implements; the reviewer agent/);
+    expect(md).toMatch(/handoff note: files touched, checks run/);
+    expect(md).toMatch(/Never revert, reformat or rewrite another agent's changes/);
+    const solo = generate(answers({ workflow: "roles", agents: ["codex"] }), pnpmStack).files.find((f) => f.path === "AGENTS.md")!.content;
+    expect(solo).not.toContain("Multi-agent handoff");
+  });
+
+  it("check-in and ask-when-blocked styles carry their global-override lines (no doctor conflict)", () => {
+    const g = { display: "~/.claude/CLAUDE.md", scope: "global" as const, text: "- Propose a 3-5 bullet plan first and wait for my yes.\n- End every update with 3 lines: What works now / Needs decision / Next step\n" };
+    for (const ask of ["checkin", "blocked"] as const) {
+      const md = generate(answers({ style: { code: "balanced", review: "gate", ask } }), pnpmStack).files.find((f) => f.path === "AGENTS.md")!.content;
+      expect(checkConflicts([g, { display: "AGENTS.md", scope: "project", text: md }])).toEqual([]);
+      expect(checkConflicts([g, { display: "AGENTS.md", scope: "project", text: md.replace(/.*overrides.*\n/g, "") }])).toHaveLength(1);
+    }
+  });
 });

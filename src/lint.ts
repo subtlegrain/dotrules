@@ -169,7 +169,7 @@ export function checkConflicts(files: RuleFile[]): Finding[] {
   const overrides = has(p, /\boverrides?\b/i);
   const pairs: [RegExp, RegExp, string][] = [
     [/\b(3|three)[- ]line(s)?\b[^\n]*(summary|update|what works)|what works now/i, /check-in question|mentor|learning mode/i, "Global asks for a 3-line closing summary; project (learning mode) asks for a check-in question."],
-    [/wait for (my |a )?["“]?yes|plan first|propose a [^\n]*plan/i, /don'?t ask (for )?(confirmation|permission)|without asking|just do it/i, "Global says plan first and wait for approval; project says act without asking."],
+    [/wait for (my |a )?["“]?yes|plan first|propose a [^\n]*plan/i, /don'?t ask (for )?(confirmation|permission)|without asking|just do it|ask only when blocked/i, "Global says plan first and wait for approval; project says act without asking."],
     [/conventional commits/i, /no (strict )?commit (format|convention)/i, "Global and project disagree on commit message format."],
   ];
   for (const [gRe, pRe, msg] of pairs)

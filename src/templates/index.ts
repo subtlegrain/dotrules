@@ -110,7 +110,7 @@ function generateProject(a: Answers, stack: Stack): Generated {
         "",
         "Single source of truth for every AI coding agent in this repo. Tool-specific files only point here.",
         "",
-        ...rulesBody(a, stack, { claude: false, global: false }),
+        ...rulesBody(a, stack, { claude: false, global: false, roles: a.workflow === "roles" && a.agents.length >= 2 }),
         "",
         SOURCE_MARKER,
       ]),
