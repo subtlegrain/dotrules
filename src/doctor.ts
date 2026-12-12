@@ -60,7 +60,7 @@ export function doctor(i: DoctorInput): Section[] {
 
   // 1. Instruction files: size, vagueness, duplicates, stale commands, secrets, conflicts.
   const files = ruleFiles(root, home, env.gitRoot);
-  const lint = files.length ? lintAll(files, i.stack) : [{ level: "warn" as const, check: "files", message: "No AI instruction files found.", fix: "Run `npx agentrules` to create them." }];
+  const lint = files.length ? lintAll(files, i.stack) : [{ level: "warn" as const, check: "files", message: "No AI instruction files found.", fix: "Run `npx dotrules` to create them." }];
   sections.push({ title: "Instruction files", findings: lint });
 
   // 2. Wiring: does each agent actually see the shared rules?
@@ -70,8 +70,13 @@ export function doctor(i: DoctorInput): Section[] {
     for (const w of ctx.warnings) if (!/lines: past ~150/.test(w)) wiring.push({ level: "warn", check: "wiring", message: w });
   }
   const drift = checkDrift(root);
+  // sync reports the same missing import with a fix attached; keep that one.
+  if (drift.items.some((d) => d.status === "no-import")) {
+    const k = wiring.findIndex((w) => w.message.startsWith("AGENTS.md and CLAUDE.md both exist"));
+    if (k >= 0) wiring.splice(k, 1);
+  }
   for (const d of drift.items)
-    wiring.push({ level: d.status === "ok" ? "pass" : "warn", check: "sync", message: d.message, fix: d.fix ? "Run `npx agentrules sync`." : undefined });
+    wiring.push({ level: d.status === "ok" ? "pass" : "warn", check: "sync", message: d.message, fix: d.fix ? "Run `npx dotrules sync`." : undefined });
   sections.push({ title: "Wiring & drift", findings: dedupe(wiring) });
 
   // 3. Git safety.
@@ -110,7 +115,7 @@ export function doctor(i: DoctorInput): Section[] {
     const deny = [join(root, ".claude", "settings.json"), join(root, ".claude", "settings.local.json"), join(home, ".claude", "settings.json")]
       .flatMap((p) => (readJson(p)?.permissions?.deny ?? []) as string[]);
     if (deny.some((d) => /Read\([^)]*\.env/.test(d))) claude.push({ level: "pass", check: "guardrail", message: "Claude Code is blocked from reading .env (enforced)" });
-    else claude.push({ level: "warn", check: "guardrail", message: "A .env file exists and nothing stops Claude Code from reading it; a rule alone is only a request.", fix: 'Add "Read(./.env)" to permissions.deny in .claude/settings.json (agentrules does this).' });
+    else claude.push({ level: "warn", check: "guardrail", message: "A .env file exists and nothing stops Claude Code from reading it; a rule alone is only a request.", fix: 'Add "Read(./.env)" to permissions.deny in .claude/settings.json (dotrules does this).' });
   }
   if (claude.length) sections.push({ title: "Claude Code settings", findings: claude });
 

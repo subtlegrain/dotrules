@@ -1,9 +1,9 @@
 {
-  "name": "agentrules",
+  "name": "dotrules",
   "version": "0.1.0",
   "description": "Set up AI coding agents (Claude Code, Codex, Gemini, Cursor, Copilot, Windsurf) with short rules they actually follow, real guardrails, and a clear view of what each agent sees.",
   "type": "module",
-  "bin": { "agentrules": "./dist/cli.js" },
+  "bin": { "dotrules": "./dist/cli.js" },
   "files": ["dist"],
   "engines": { "node": ">=20" },
   "scripts": {

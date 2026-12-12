@@ -19,7 +19,7 @@ export function usesSharedSource(agents: AgentId[]): boolean {
 
 export function claudeBridge(stealth: boolean, extra: string[] = []): string {
   const ref = stealth ? "@../AGENTS.md" : "@AGENTS.md";
-  const lines = [ref, "", "<!-- Claude Code reads CLAUDE.md, not AGENTS.md: the line above imports the shared rules. Claude-only rules go below. -->"];
+  const lines = [ref, "", "<!-- Claude Code skips AGENTS.md whenever a CLAUDE.md exists: the line above imports the shared rules. Claude-only rules go below. -->"];
   if (extra.length) lines.push("", "## Claude Code only", ...extra.map((r) => `- ${r}`));
   return join(lines);
 }

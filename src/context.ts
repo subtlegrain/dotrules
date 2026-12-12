@@ -93,6 +93,9 @@ function ancestors(dir: string): string[] {
   return out;
 }
 
+const CLAUDE_FILES = ["CLAUDE.md", join(".claude", "CLAUDE.md"), "CLAUDE.local.md"];
+const NATIVE = "read natively";
+
 export interface XrayOptions {
   root: string;
   home: string;
@@ -101,9 +104,10 @@ export interface XrayOptions {
 
 export function xray(o: XrayOptions): AgentContext[] {
   const display = (abs: string) => {
+    // Project paths first: the project usually lives inside the home folder.
+    if (abs.startsWith(resolve(o.root) + sep)) return relative(o.root, abs).split(sep).join("/");
     if (abs.startsWith(o.home + sep)) return `~/${relative(o.home, abs).split(sep).join("/")}`;
-    const r = relative(o.root, abs).split(sep).join("/");
-    return r.startsWith("..") ? abs : r || ".";
+    return abs;
   };
   const scopeOf = (abs: string): "global" | "project" => (abs.startsWith(resolve(o.root) + sep) ? "project" : "global");
 
@@ -137,15 +141,18 @@ export function xray(o: XrayOptions): AgentContext[] {
   add(claude, join(o.home, ".claude", "CLAUDE.md"), "always", {}, true);
   for (const d of ancestors(o.root)) {
     if (d === o.home) continue; // ~/CLAUDE.md is unusual; ~/.claude/CLAUDE.md already counted
-    for (const f of ["CLAUDE.md", join(".claude", "CLAUDE.md"), "CLAUDE.local.md"]) add(claude, join(d, f), "always", {}, true);
+    for (const f of CLAUDE_FILES) add(claude, join(d, f), "always", {}, true);
   }
+  // Claude Code (v2.1.277+) reads AGENTS.md natively, but only when the repo has no CLAUDE.md of its own.
+  const repoHasClaude = dirs.some((d) => CLAUDE_FILES.some((f) => existsSync(join(d, f))));
+  if (!repoHasClaude) for (const d of dirs) add(claude, join(d, "AGENTS.md"), "always", { note: NATIVE + " (no CLAUDE.md)" }, true);
   for (const f of listFiles(join(o.root, ".claude", "rules"), ".md")) {
     const fm = frontmatter(read(f) ?? "");
     const scoped = fm.paths || fm.globs;
     add(claude, f, scoped ? "conditional" : "always", scoped ? { note: `only for ${scoped}` } : {}, true);
   }
-  if (existsSync(join(o.root, "AGENTS.md")) && !claude.files.some((f) => f.abs === join(o.root, "AGENTS.md")) && claude.files.some((f) => f.scope === "project"))
-    claude.warnings.push("AGENTS.md exists but no CLAUDE.md imports it (`@AGENTS.md`): Claude Code will not see those rules.");
+  if (repoHasClaude && existsSync(join(o.root, "AGENTS.md")) && !claude.files.some((f) => f.abs === join(o.root, "AGENTS.md")))
+    claude.warnings.push("AGENTS.md and CLAUDE.md both exist, but nothing imports AGENTS.md: Claude Code silently ignores AGENTS.md when a CLAUDE.md is present. Add `@AGENTS.md` to CLAUDE.md.");
 
   // Codex: ~/.codex then git root -> cwd; AGENTS.override.md wins over AGENTS.md in each dir.
   const codex = make("codex");
@@ -184,9 +191,9 @@ export function xray(o: XrayOptions): AgentContext[] {
       else cursor.brokenImports.push({ from: display(f), target: t });
     }
   }
-  add(cursor, join(o.root, "AGENTS.md"), "always");
+  add(cursor, join(o.root, "AGENTS.md"), "always", { note: NATIVE });
   if (add(cursor, join(o.root, ".cursorrules"), "always", { note: "legacy format" }) !== undefined)
-    cursor.warnings.push(".cursorrules is the legacy format: move it to .cursor/rules/*.mdc (agentrules adopt does this).");
+    cursor.warnings.push(".cursorrules is the legacy format: move it to .cursor/rules/*.mdc (dotrules adopt does this).");
 
   // Copilot: copilot-instructions.md, path-scoped instructions, AGENTS.md for the coding agent.
   const copilot = make("copilot");
@@ -195,7 +202,7 @@ export function xray(o: XrayOptions): AgentContext[] {
     const fm = frontmatter(read(f) ?? "");
     add(copilot, f, "conditional", { note: fm.applyTo ? `only for ${fm.applyTo}` : "path-scoped" });
   }
-  if (copilot.files.length) add(copilot, join(o.root, "AGENTS.md"), "always", { note: "read natively by Copilot" });
+  add(copilot, join(o.root, "AGENTS.md"), "always", { note: NATIVE });
 
   // Devin Desktop (Windsurf): global rules, .devin/rules then .windsurf/rules (trigger), root AGENTS.md, legacy .windsurfrules.
   const windsurf = make("windsurf");
@@ -205,13 +212,14 @@ export function xray(o: XrayOptions): AgentContext[] {
     const always = fm.trigger === "always_on";
     add(windsurf, f, always ? "always" : "conditional", always ? {} : { note: `trigger: ${fm.trigger || "missing"}` });
   }
-  const wsHasProject = windsurf.files.some((f) => f.scope === "project");
-  if (wsHasProject || existsSync(join(o.root, ".devin")) || existsSync(join(o.root, ".windsurf"))) add(windsurf, join(o.root, "AGENTS.md"), "always");
+  add(windsurf, join(o.root, "AGENTS.md"), "always", { note: NATIVE });
   if (add(windsurf, join(o.root, ".windsurfrules"), "always", { note: "legacy format" }) !== undefined)
-    windsurf.warnings.push(".windsurfrules is the legacy format: move it to .devin/rules/*.md (agentrules adopt does this).");
+    windsurf.warnings.push(".windsurfrules is the legacy format: move it to .devin/rules/*.md (dotrules adopt does this).");
   for (const f of windsurf.files) {
-    const limit = f.scope === "global" ? 6000 : 12000;
-    if (f.chars > limit && f.abs !== join(o.root, "AGENTS.md")) windsurf.warnings.push(`${f.display} is ${f.chars} chars: Devin Desktop (Windsurf) drops text past ~${limit} chars.`);
+    const global = f.scope === "global";
+    const limit = global ? 6000 : 12000;
+    if (f.chars > limit && f.abs !== join(o.root, "AGENTS.md"))
+      windsurf.warnings.push(`${f.display} is ${f.chars.toLocaleString("en-US")} chars: Devin Desktop (Windsurf) drops ${global ? "global" : "workspace"} rules past ${limit.toLocaleString("en-US")} chars.`);
   }
 
   const all = [claude, codex, gemini, cursor, copilot, windsurf];
@@ -225,7 +233,7 @@ export function xray(o: XrayOptions): AgentContext[] {
 export function formatXray(ctxs: AgentContext[]): string {
   const out: string[] = [];
   const active = ctxs.filter((c) => c.files.length);
-  if (!active.length) return "No agent instruction files found here or in your home folder. Run `npx agentrules` to create some.";
+  if (!active.length) return "No agent instruction files found here or in your home folder. Run `npx dotrules` to create some.";
   for (const c of active) {
     out.push(pc.bold(`${AGENT_LABELS[c.agent]}`) + pc.dim(`  ~${c.alwaysTokens.toLocaleString()} tokens loaded every session`));
     c.files.forEach((f, i) => {
@@ -241,5 +249,6 @@ export function formatXray(ctxs: AgentContext[]): string {
   const missing = ctxs.filter((c) => !c.files.length).map((c) => AGENT_LABELS[c.agent]);
   if (missing.length) out.push(pc.dim(`Not set up: ${missing.join(", ")}`));
   out.push(pc.dim("Order = load order (global first). \"sometimes\" = only for matching files or when the agent decides."));
+  out.push(pc.dim("Read AGENTS.md natively: Codex, Cursor, GitHub Copilot, Devin Desktop, and Claude Code when the repo has no CLAUDE.md."));
   return out.join("\n");
 }

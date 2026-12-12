@@ -5,7 +5,7 @@ import { describe, expect, it } from "vitest";
 import { tmp } from "./helpers.js";
 
 const CLI = resolve(__dirname, "..", "dist", "cli.js");
-const run = (cwd: string, args: string[], home = tmp()) => spawnSync("node", [CLI, ...args], { cwd, encoding: "utf8", env: { ...process.env, AGENTRULES_HOME: home, NO_COLOR: "1" } });
+const run = (cwd: string, args: string[], home = tmp()) => spawnSync("node", [CLI, ...args], { cwd, encoding: "utf8", env: { ...process.env, DOTRULES_HOME: home, NO_COLOR: "1" } });
 const pkg = { "package.json": JSON.stringify({ scripts: { build: "tsup", test: "vitest run" } }), "pnpm-lock.yaml": "" };
 
 describe("cli (built dist/cli.js)", () => {
@@ -17,7 +17,7 @@ describe("cli (built dist/cli.js)", () => {
     expect(r.stdout).toContain("AGENTS.md");
     expect(r.stdout).toContain("@AGENTS.md");
     expect(readdirSync(root).sort()).toEqual(before);
-    expect(readFileSync(join(root, ".git", "info", "exclude"), "utf8")).not.toContain("agentrules");
+    expect(readFileSync(join(root, ".git", "info", "exclude"), "utf8")).not.toContain("dotrules");
   });
 
   it("init --yes writes, a rerun changes nothing, existing files are never overwritten without --force", () => {

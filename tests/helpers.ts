@@ -5,7 +5,7 @@ import { dirname, join } from "node:path";
 import type { Answers, Stack } from "../src/types.js";
 
 export function tmp(files: Record<string, string> = {}, git = false): string {
-  const dir = mkdtempSync(join(tmpdir(), "agentrules-"));
+  const dir = mkdtempSync(join(tmpdir(), "dotrules-"));
   for (const [p, c] of Object.entries(files)) {
     mkdirSync(dirname(join(dir, p)), { recursive: true });
     writeFileSync(join(dir, p), c);

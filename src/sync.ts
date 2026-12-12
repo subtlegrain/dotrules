@@ -46,7 +46,7 @@ export function checkDrift(root: string): { hasSource: boolean; items: DriftItem
       items.push({
         path,
         status: "no-import",
-        message: `${path} does not import AGENTS.md, so Claude Code never sees the shared rules.`,
+        message: `${path} does not import AGENTS.md; Claude Code silently ignores AGENTS.md when a CLAUDE.md exists.`,
         fix: { path, base: "project", kind: "text", content: `${ref}\n\n${text}`, description: `Add ${ref} to the top` },
       });
   }
@@ -59,7 +59,7 @@ export function checkDrift(root: string): { hasSource: boolean; items: DriftItem
     else if (text.includes(BRIDGE_MARKER))
       items.push({ path: b.path, status: "drift", message: `${b.path} was edited by hand; rules belong in AGENTS.md.`, fix: { path: b.path, base: "project", kind: "text", content: expected, description: "Regenerate bridge" } });
     else if (!/AGENTS\.md/.test(text))
-      items.push({ path: b.path, status: "own-rules", message: `${b.path} has its own rules that can drift from AGENTS.md. Run \`agentrules adopt\` to merge them.` });
+      items.push({ path: b.path, status: "own-rules", message: `${b.path} has its own rules that can drift from AGENTS.md. Run \`dotrules adopt\` to merge them.` });
     else items.push({ path: b.path, status: "ok", message: `${b.path} points at AGENTS.md` });
   }
 
@@ -82,7 +82,7 @@ export function checkDrift(root: string): { hasSource: boolean; items: DriftItem
   return { hasSource: true, items };
 }
 
-export const HOOK_LINE = "npx --yes agentrules sync --check || { echo 'agentrules: AI rule files drifted. Run: npx agentrules sync'; exit 1; }";
+export const HOOK_LINE = "npx --yes dotrules sync --check || { echo 'dotrules: AI rule files drifted. Run: npx dotrules sync'; exit 1; }";
 
 /** Install a local pre-commit hook. Never overwrites an existing hook. */
 export function installHook(root: string): { installed: boolean; path?: string; reason?: string } {
@@ -91,7 +91,7 @@ export function installHook(root: string): { installed: boolean; path?: string; 
   const path = resolve(root, r.out.split("\n")[0]);
   if (existsSync(path)) return { installed: false, path, reason: `a pre-commit hook already exists; add this line yourself:\n  ${HOOK_LINE}` };
   mkdirSync(dirname(path), { recursive: true });
-  writeFileSync(path, `#!/bin/sh\n# Added by agentrules: keeps AI tool files in sync with AGENTS.md\n${HOOK_LINE}\n`);
+  writeFileSync(path, `#!/bin/sh\n# Added by dotrules: keeps AI tool files in sync with AGENTS.md\n${HOOK_LINE}\n`);
   chmodSync(path, 0o755);
   return { installed: true, path };
 }

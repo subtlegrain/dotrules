@@ -1,37 +1,37 @@
-# agentrules
+# dotrules
 
 Set up AI coding agents (Claude Code, Codex CLI, Gemini CLI, Cursor, GitHub Copilot, Devin Desktop (formerly Windsurf)) with **short rules they actually follow**, **guardrails for what must never happen**, and a **clear view of what each agent loads**. Everything can be undone.
 
 ```bash
-npx agentrules            # interactive wizard
+npx dotrules            # interactive wizard
 ```
 
 ## Why
 
-| You've hit this | agentrules does this |
+| You've hit this | dotrules does this |
 |---|---|
 | "My agent ignores my rules." | Writes rule files under 80 lines with the **real** commands for your repo (`pnpm lint`, `uv run pytest`, …). `doctor` flags bloat, vague rules ("write clean code") and duplicates. |
 | "I said never read `.env`… it read `.env`." | **Guardrails, not hopes.** It also blocks the read in each tool's own settings (Claude `permissions.deny`, `.cursorignore`, `.geminiignore`), and tells you which tools can only be *asked*. |
-| "I don't know what my agent actually sees." | `agentrules context` shows every file each agent loads, in order, with imports and a token estimate. |
-| "CLAUDE.md, .cursorrules and Copilot instructions all disagree." | `agentrules adopt` merges them into one `AGENTS.md`, removes duplicates, flags contradictions, and turns the old files into thin pointers (with `.bak` backups). |
-| "My files drifted apart." | `AGENTS.md` is the single source; tool files only point to it. `agentrules sync --check` fails CI on drift. |
+| "I don't know what my agent actually sees." | `dotrules context` shows every file each agent loads, in order, with imports and a token estimate. |
+| "CLAUDE.md, .cursorrules and Copilot instructions all disagree." | `dotrules adopt` merges them into one `AGENTS.md`, removes duplicates, flags contradictions, and turns the old files into thin pointers (with `.bak` backups). |
+| "My files drifted apart." | `AGENTS.md` is the single source; tool files only point to it. `dotrules sync --check` fails CI on drift. |
 | "The rules say `npm test`, but we use pnpm." | `doctor` catches commands that use the wrong package manager or call scripts that don't exist. |
 | "I don't want AI files in this client repo." | **Stealth mode** lists every AI file in `.git/info/exclude`: nothing shows in `git status`. |
-| "I'm scared to run a tool on my repo." | `--dry-run` previews everything. Existing files are never overwritten without asking (diff preview, `.bak` backup). `agentrules undo` reverts. |
+| "I'm scared to run a tool on my repo." | `--dry-run` previews everything. Existing files are never overwritten without asking (diff preview, `.bak` backup). `dotrules undo` reverts. |
 
 ## Commands
 
 | Command | What it does |
 |---|---|
-| `agentrules` / `init` | Wizard: scope (project, global, stealth) → agents → workflow preset → token hygiene → git/attribution/`gh`. |
-| `agentrules adopt` | Merge your existing rule files into `AGENTS.md` + bridges. |
-| `agentrules context` | Context X-ray: which files each agent loads, and what they cost every session. |
-| `agentrules doctor` | Pass/warn/fail audit of rule files, wiring, git safety and `git`/`gh` readiness. Exits 1 on any fail. |
-| `agentrules sync [--check]` | Re-point tool files at `AGENTS.md`. With `--check`, exits 1 on drift (CI). `--install-hook` adds a pre-commit check. |
-| `agentrules undo` | Revert the last run. Files you edited since are left alone. |
-| `agentrules explain [topic]` | Plain-English guide: what each file does, where it lives, when it loads, common traps. |
+| `dotrules` / `init` | Wizard: scope (project, global, stealth) → agents → workflow preset → token hygiene → git/attribution/`gh`. |
+| `dotrules adopt` | Merge your existing rule files into `AGENTS.md` + bridges. |
+| `dotrules context` | Context X-ray: which files each agent loads, and what they cost every session. |
+| `dotrules doctor` | Pass/warn/fail audit of rule files, wiring, git safety and `git`/`gh` readiness. Exits 1 on any fail. |
+| `dotrules sync [--check]` | Re-point tool files at `AGENTS.md`. With `--check`, exits 1 on drift (CI). `--install-hook` adds a pre-commit check. |
+| `dotrules undo` | Revert the last run. Files you edited since are left alone. |
+| `dotrules explain [topic]` | Plain-English guide: what each file does, where it lives, when it loads, common traps. |
 
-Non-interactive: `npx agentrules --yes --preset shipping --agents claude,codex,cursor [--scope stealth] [--hide-attribution] [--private] [--dry-run]`.
+Non-interactive: `npx dotrules --yes --preset shipping --agents claude,codex,cursor [--scope stealth] [--hide-attribution] [--private] [--dry-run]`.
 In `--yes` mode, existing files are skipped unless you pass `--force`, which makes a `.bak` backup and then overwrites.
 
 ## What gets written (2+ agents, project scope)

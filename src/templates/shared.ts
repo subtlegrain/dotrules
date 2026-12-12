@@ -3,9 +3,9 @@ import type { Answers, Stack } from "../types.js";
 import { HYGIENE, HYGIENE_ORDER, PRESETS_INFO } from "./presets.js";
 
 /** Last line of AGENTS.md: tells humans (and doctor) this is the shared source. */
-export const SOURCE_MARKER = "<!-- agentrules: shared source of truth. Tool files point here; check with `npx agentrules sync --check`. -->";
+export const SOURCE_MARKER = "<!-- dotrules: shared source of truth. Tool files point here; check with `npx dotrules sync --check`. -->";
 /** Last line of every thin bridge file, so sync knows it may safely regenerate it. */
-export const BRIDGE_MARKER = "<!-- agentrules:bridge (generated; edit AGENTS.md instead) -->";
+export const BRIDGE_MARKER = "<!-- dotrules:bridge (generated; edit AGENTS.md instead) -->";
 
 const bullet = (s: string) => `- ${s}`;
 

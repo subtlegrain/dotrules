@@ -61,6 +61,14 @@ describe("doctor (real git repo)", () => {
     expect(all.find((f) => f.check === "guardrail")?.level).toBe("pass");
   });
 
+  it("doctor warns once when CLAUDE.local.md + AGENTS.md exist without an import, and on a big Devin global file", () => {
+    const root = tmp({ "CLAUDE.local.md": "- x\n", "AGENTS.md": "- y\n" }, true);
+    const home = tmp({ ".codeium/windsurf/memories/global_rules.md": "x".repeat(6_100) });
+    const all = doctor({ root, home, env: env(root), stack: pnpmStack }).flatMap((s) => s.findings);
+    expect(all.filter((f) => /silently ignores AGENTS.md/.test(f.message))).toHaveLength(1);
+    expect(all.some((f) => f.level === "warn" && /global rules past 6,000 chars/.test(f.message))).toBe(true);
+  });
+
   it("broken @import is a fail", () => {
     const root = tmp({ "CLAUDE.md": "@docs/missing.md\n" }, true);
     const all = doctor({ root, home: tmp(), env: env(root), stack: pnpmStack }).flatMap((s) => s.findings);

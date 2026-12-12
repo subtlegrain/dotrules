@@ -121,7 +121,7 @@ export function lineDiff(a: string, b: string, context = 2): string[] {
 
 // ---------- .git/info/exclude ----------
 
-export const EXCLUDE_HEADER = "# agentrules (local-only AI files)";
+export const EXCLUDE_HEADER = "# dotrules (local-only AI files)";
 
 /** Pure: add missing patterns under one header. Idempotent. */
 export function addExcludeLines(content: string, patterns: string[]): { content: string; added: string[] } {
@@ -173,10 +173,10 @@ export interface Manifest {
 /** Inside .git/ when possible (never shows in git status), else under the home dir. */
 export function manifestPath(root: string, home: string, global: boolean): string {
   if (!global) {
-    const r = run("git", ["rev-parse", "--git-path", "agentrules/last-run.json"], root);
+    const r = run("git", ["rev-parse", "--git-path", "dotrules/last-run.json"], root);
     if (r.ok) return resolve(root, r.out.split("\n")[0]);
   }
-  return join(home, ".agentrules", "runs", `${global ? "global" : sha(root)}.json`);
+  return join(home, ".dotrules", "runs", `${global ? "global" : sha(root)}.json`);
 }
 
 /** All recorded runs, oldest first (undo pops the newest). */

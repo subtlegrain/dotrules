@@ -14,7 +14,7 @@ export const TOPICS: Record<string, Topic> = {
       "Where: repo root. Nested AGENTS.md files in sub-folders add rules for that folder.",
       "When: loaded at the start of every session, so every line costs tokens every time.",
       "Why it matters: with 2+ tools, keep rules here once and make every other file a thin pointer, so rules never drift apart.",
-      "Trap: Claude Code does NOT read AGENTS.md on its own. CLAUDE.md must import it with a line saying @AGENTS.md.",
+      "Trap: Claude Code reads AGENTS.md only when the repo has no CLAUDE.md. Once a CLAUDE.md exists, AGENTS.md is silently ignored unless CLAUDE.md imports it with @AGENTS.md.",
     ],
   },
   "claude-md": {
@@ -23,7 +23,7 @@ export const TOPICS: Record<string, Topic> = {
       "Where: ~/.claude/CLAUDE.md (you, every project), ./CLAUDE.md or ./.claude/CLAUDE.md (this project), CLAUDE.local.md (you, this project).",
       "When: all of them load at session start, global first, and stay in context the whole session.",
       "Imports: a line with @path/file.md pulls that file in. @AGENTS.md is how Claude shares rules with other tools.",
-      "Trap: if you have both CLAUDE.md and AGENTS.md without the @AGENTS.md import, you maintain two rulebooks that slowly contradict each other.",
+      "Trap: with both CLAUDE.md and AGENTS.md and no @AGENTS.md import, Claude ignores AGENTS.md, and you maintain two rulebooks that slowly contradict each other.",
       "Trap: rules are requests, not locks. For must-never-happen things (reading .env), use permissions.deny in .claude/settings.json.",
     ],
   },
@@ -31,7 +31,7 @@ export const TOPICS: Record<string, Topic> = {
     title: ".claude/settings.json vs settings.local.json",
     lines: [
       "settings.json: shared team settings (permissions, hooks). Commit it.",
-      "settings.local.json: just you on this machine (e.g. hiding attribution). Never commit it; agentrules excludes it.",
+      "settings.local.json: just you on this machine (e.g. hiding attribution). Never commit it; dotrules excludes it.",
       "Attribution: { \"attribution\": { \"commit\": \"\", \"pr\": \"\" } } removes Claude's Co-Authored-By trailer and PR footer.",
       "Guardrails: { \"permissions\": { \"deny\": [\"Read(./.env)\"] } } blocks reads, even if the model 'forgets' a rule.",
     ],
@@ -41,7 +41,7 @@ export const TOPICS: Record<string, Topic> = {
     lines: [
       "Default: reads GEMINI.md (~/.gemini/GEMINI.md globally, then from the project folders).",
       "Shared setup: .gemini/settings.json with { \"context\": { \"fileName\": \"AGENTS.md\" } } makes it read AGENTS.md instead.",
-      "Older versions used a top-level \"contextFileName\" key; agentrules context reads both.",
+      "Older versions used a top-level \"contextFileName\" key; dotrules context reads both.",
       ".geminiignore hides files (like .env) from Gemini's file tools.",
     ],
   },
@@ -86,7 +86,7 @@ export const TOPICS: Record<string, Topic> = {
       "Past ~150 lines, rules start getting skipped, and the ones skipped are hard to predict.",
       "Every line is sent every session: a 300-line file can cost thousands of tokens before you type anything.",
       "Keep only rules the agent gets wrong without them. Vague rules (\"write clean code\") cost tokens and change nothing.",
-      "Check yours: npx agentrules context (what loads, and its cost) and npx agentrules doctor (what to cut).",
+      "Check yours: npx dotrules context (what loads, and its cost) and npx dotrules doctor (what to cut).",
     ],
   },
   exclude: {
@@ -103,7 +103,7 @@ export const TOPICS: Record<string, Topic> = {
     lines: [
       "Writes your AI files as usual but lists every one in .git/info/exclude.",
       "Claude's file moves to .claude/CLAUDE.md, so the whole .claude/ folder can be excluded in one line.",
-      "Doctor checks that none of them got committed by accident. agentrules undo removes everything again.",
+      "Doctor checks that none of them got committed by accident. dotrules undo removes everything again.",
     ],
   },
   guardrails: {
@@ -111,7 +111,7 @@ export const TOPICS: Record<string, Topic> = {
     lines: [
       "A rule in a Markdown file is a request. The model usually follows it, but nothing forces it to.",
       "A guardrail is a tool setting that blocks the action: Claude's permissions.deny, .cursorignore, .geminiignore.",
-      "agentrules writes both for secrets, and tells you which tools only have the request.",
+      "dotrules writes both for secrets, and tells you which tools only have the request.",
     ],
   },
   tokens: {
@@ -140,4 +140,4 @@ export const formatTopic = (id: string) => {
 };
 
 export const topicList = () =>
-  [pc.bold("Topics") + pc.dim("  (run: agentrules explain <topic>)"), ...Object.entries(TOPICS).map(([id, t]) => `  ${pc.cyan(id.padEnd(11))} ${t.title}`)].join("\n");
+  [pc.bold("Topics") + pc.dim("  (run: dotrules explain <topic>)"), ...Object.entries(TOPICS).map(([id, t]) => `  ${pc.cyan(id.padEnd(11))} ${t.title}`)].join("\n");

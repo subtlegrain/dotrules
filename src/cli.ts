@@ -18,10 +18,10 @@ import { type ApplyResult, type Decision, type ManifestEntry, type PlanItem, typ
 
 const VERSION = "0.1.0";
 
-const HELP = `${pc.bold("agentrules")} - set up AI coding agents with short rules they actually follow
+const HELP = `${pc.bold("dotrules")} - set up AI coding agents with short rules they actually follow
 
 ${pc.bold("Usage")}
-  npx agentrules [command] [options]
+  npx dotrules [command] [options]
 
 ${pc.bold("Commands")}
   init              Interactive setup wizard (default)
@@ -29,7 +29,7 @@ ${pc.bold("Commands")}
   context           Context X-ray: which files each agent loads, in order, and their token cost
   doctor            Audit rule files, wiring, git safety and git/gh readiness (exit 1 on fail)
   sync              Re-point tool files at AGENTS.md  (--check: exit 1 on drift, for CI)
-  undo              Revert the last agentrules run (only files still unchanged since)
+  undo              Revert the last dotrules run (only files still unchanged since)
   explain [topic]   Plain-English guide to every file and workflow
 
 ${pc.bold("Options")}
@@ -49,7 +49,7 @@ ${pc.bold("Options")}
 `;
 
 const ROOT = process.cwd();
-const HOME = process.env.AGENTRULES_HOME || homedir();
+const HOME = process.env.DOTRULES_HOME || homedir();
 const roots: Roots = { root: ROOT, home: HOME };
 const isTTY = Boolean(process.stdin.isTTY && process.stdout.isTTY);
 
@@ -267,7 +267,7 @@ async function askConflict(item: PlanItem): Promise<Decision> {
 
 function printDryRun(items: PlanItem[], excludes: string[], notes: string[]): void {
   const label: Record<PlanItem["status"], string> = { create: pc.green("create"), conflict: pc.yellow("exists → would ask"), merge: pc.cyan("merge keys/lines"), same: pc.dim("unchanged"), invalid: pc.red("invalid, skip") };
-  console.log(pc.bold(`agentrules --dry-run: ${items.length} file(s), nothing written\n`));
+  console.log(pc.bold(`dotrules --dry-run: ${items.length} file(s), nothing written\n`));
   for (const i of items) {
     console.log(`${pc.bold(shown(i))}  ${label[i.status]}${i.file.enforced ? pc.magenta("  [enforced]") : ""}`);
     console.log(pc.dim(`↳ ${i.file.description}`));
@@ -326,7 +326,7 @@ async function cmdInit(f: Flags): Promise<void> {
   const env = detectEnv(ROOT);
 
   if (interactive) {
-    p.intro(pc.bgCyan(pc.black(" agentrules ")));
+    p.intro(pc.bgCyan(pc.black(" dotrules ")));
     const c = stack.commands;
     const rows = [
       `Stack: ${stack.labels.join(", ") || "not detected (rules will say: ask before assuming tools)"}`,
@@ -337,7 +337,7 @@ async function cmdInit(f: Flags): Promise<void> {
     const sources = findSources(ROOT);
     if (sources.length >= 2) {
       say(`You already have rules in ${sources.map((s) => s.path).join(", ")}. Merging them first avoids two rulebooks that contradict each other.`);
-      const merge = must(await p.confirm({ message: "Merge existing rules into one AGENTS.md first (agentrules adopt)?", initialValue: true }));
+      const merge = must(await p.confirm({ message: "Merge existing rules into one AGENTS.md first (dotrules adopt)?", initialValue: true }));
       if (merge) return cmdAdopt(f, true);
     }
   }
@@ -394,7 +394,7 @@ async function cmdInit(f: Flags): Promise<void> {
   closing(
     `${res.written.length} file(s) written for ${a.agents.map((x) => AGENT_LABELS[x].split(" (")[0]).join(", ")}${chain ? `; agents will verify with \`${chain}\`` : ""}.`,
     decisions.join("; ") || "Nothing.",
-    "Run `npx agentrules doctor` (and `agentrules undo` if you want it all back).",
+    "Run `npx dotrules doctor` (and `dotrules undo` if you want it all back).",
   );
 }
 
@@ -406,14 +406,14 @@ async function cmdAdopt(f: Flags, fromWizard = false): Promise<void> {
   const env = detectEnv(ROOT);
   const plan = planAdopt(ROOT, stack);
   const out = interactive ? (s: string) => p.log.message(s) : (s: string) => console.log(s);
-  if (!fromWizard && interactive) p.intro(pc.bgCyan(pc.black(" agentrules adopt ")));
+  if (!fromWizard && interactive) p.intro(pc.bgCyan(pc.black(" dotrules adopt ")));
   if (!plan.sources.length) {
-    out("No existing rule files to adopt. Run `npx agentrules` to create fresh ones.");
+    out("No existing rule files to adopt. Run `npx dotrules` to create fresh ones.");
     return;
   }
   out(`${pc.bold("Merging")} ${plan.sources.map((s) => s.path).join(", ")} → AGENTS.md (${plan.lines} lines, duplicates removed)`);
   for (const c of plan.conflicts) out(`${pc.yellow("▲ contradiction")} ${c}`);
-  if (plan.lines > 80) out(`${pc.yellow("▲")} Merged file is ${plan.lines} lines. agentrules never deletes your rules; run \`agentrules doctor\` to see what to trim.`);
+  if (plan.lines > 80) out(`${pc.yellow("▲")} Merged file is ${plan.lines} lines. dotrules never deletes your rules; run \`dotrules doctor\` to see what to trim.`);
   for (const r of plan.remove) out(`${pc.dim("→")} ${r} will be moved to ${r}.bak (merged into AGENTS.md, so it isn't loaded twice)`);
 
   const items = planAll(plan.files, roots);
@@ -423,9 +423,9 @@ async function cmdAdopt(f: Flags, fromWizard = false): Promise<void> {
   }
   if (interactive) {
     p.note(plan.agentsMd.split("\n").slice(0, 40).join("\n") + (plan.lines > 40 ? pc.dim("\n…") : ""), "New AGENTS.md (preview)");
-    const go = must(await p.confirm({ message: "Apply? Every changed file gets a .bak backup; `agentrules undo` reverts.", initialValue: true }));
+    const go = must(await p.confirm({ message: "Apply? Every changed file gets a .bak backup; `dotrules undo` reverts.", initialValue: true }));
     if (!go) return void p.cancel("Nothing written.");
-  } else if (!f.yes) fail("No interactive terminal. Use `agentrules adopt --yes` or `--dry-run`.");
+  } else if (!f.yes) fail("No interactive terminal. Use `dotrules adopt --yes` or `--dry-run`.");
 
   const extra: ManifestEntry[] = plan.remove.map((r) => removeWithBackup(`${ROOT}/${r}`));
   // Files whose rules went into AGENTS.md may be replaced; any other existing file is asked about (or skipped under --yes).
@@ -436,7 +436,7 @@ async function cmdAdopt(f: Flags, fromWizard = false): Promise<void> {
   closing(
     `${plan.sources.length} rule file(s) merged into AGENTS.md; every tool now points at it.`,
     plan.conflicts.length ? `${plan.conflicts.length} contradiction(s) above: keep one side in AGENTS.md.` : "Nothing.",
-    env.isRepo ? "Review `git diff`, then run `npx agentrules doctor`." : "Run `npx agentrules doctor`.",
+    env.isRepo ? "Review `git diff`, then run `npx dotrules doctor`." : "Run `npx dotrules doctor`.",
   );
 }
 
@@ -445,7 +445,7 @@ async function cmdAdopt(f: Flags, fromWizard = false): Promise<void> {
 function cmdDoctor(f: Flags): void {
   const env = detectEnv(ROOT);
   const sections = doctor({ root: ROOT, home: HOME, env, stack: detectStack(ROOT) });
-  console.log(`${pc.bold("agentrules doctor")} ${pc.dim(ROOT)}\n`);
+  console.log(`${pc.bold("dotrules doctor")} ${pc.dim(ROOT)}\n`);
   console.log(formatDoctor(sections, f.verbose));
   process.exitCode = counts(sections).fail ? 1 : 0;
 }
@@ -465,13 +465,13 @@ async function cmdSync(f: Flags): Promise<void> {
   }
   const { hasSource, items } = checkDrift(ROOT);
   if (!hasSource) {
-    console.log("No AGENTS.md here, so there is nothing to sync. Run `npx agentrules` (2+ agents) or `agentrules adopt`.");
+    console.log("No AGENTS.md here, so there is nothing to sync. Run `npx dotrules` (2+ agents) or `dotrules adopt`.");
     return;
   }
   const bad = items.filter((i) => i.status === "drift" || i.status === "no-import");
   for (const i of items) console.log(`${i.status === "ok" ? pc.green("✔") : pc.yellow("▲")} ${i.message}`);
   if (f.check) {
-    if (bad.length) console.log(pc.red(`\n${bad.length} file(s) drifted. Run: npx agentrules sync`));
+    if (bad.length) console.log(pc.red(`\n${bad.length} file(s) drifted. Run: npx dotrules sync`));
     process.exitCode = bad.length ? 1 : 0;
     return;
   }
@@ -508,8 +508,8 @@ async function cmdExplain(topic?: string): Promise<void> {
     }
     return void console.log(formatTopic(topic));
   }
-  if (!isTTY) return void console.log(`${pc.bold("agentrules explain")}: what each AI config file does, in plain English.\n\n${topicList()}`);
-  p.intro(pc.bgCyan(pc.black(" agentrules explain ")));
+  if (!isTTY) return void console.log(`${pc.bold("dotrules explain")}: what each AI config file does, in plain English.\n\n${topicList()}`);
+  p.intro(pc.bgCyan(pc.black(" dotrules explain ")));
   for (;;) {
     const id = must(
       await p.select<string>({ message: "What do you want to understand?", options: [...Object.entries(TOPICS).map(([k, t]) => ({ value: k, label: t.title })), { value: "__done", label: "Done" }] }),
@@ -517,7 +517,7 @@ async function cmdExplain(topic?: string): Promise<void> {
     if (id === "__done") break;
     p.log.message(formatTopic(id));
   }
-  p.outro("Tip: `agentrules context` shows what your agents load right now.");
+  p.outro("Tip: `dotrules context` shows what your agents load right now.");
 }
 
 async function main(): Promise<void> {
@@ -525,7 +525,7 @@ async function main(): Promise<void> {
   try {
     parsed = parse();
   } catch (e) {
-    fail(`${(e as Error).message}\nRun \`agentrules --help\` for options.`);
+    fail(`${(e as Error).message}\nRun \`dotrules --help\` for options.`);
   }
   const { cmd, rest, f } = parsed;
   if (f.version) return void console.log(VERSION);
@@ -552,6 +552,6 @@ async function main(): Promise<void> {
 }
 
 main().catch((e) => {
-  console.error(pc.red(`agentrules crashed: ${(e as Error).stack ?? e}`));
+  console.error(pc.red(`dotrules crashed: ${(e as Error).stack ?? e}`));
   process.exit(1);
 });

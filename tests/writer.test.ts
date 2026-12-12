@@ -14,7 +14,7 @@ describe(".git/info/exclude", () => {
     expect(a.added).toEqual(["/.claude/", "/AGENTS.md"]);
     expect(b.added).toEqual([]);
     expect(b.content).toBe(a.content);
-    expect(a.content.match(/# agentrules/g)).toHaveLength(1);
+    expect(a.content.match(/# dotrules/g)).toHaveLength(1);
   });
   it("remove restores the original", () => {
     const a = addExcludeLines("# git default\n", ["/.claude/"]);
@@ -57,7 +57,7 @@ describe("apply + undo", () => {
   it("skip keeps file; write backs up; undo restores everything and pops one run", async () => {
     const root = tmp({ "keep.md": "mine\n", "over.md": "old\n" }, true);
     const exclude = join(root, ".git", "info", "exclude");
-    const manifest = join(root, ".git", "agentrules", "last-run.json");
+    const manifest = join(root, ".git", "dotrules", "last-run.json");
     const items = planAll([text("keep.md", "new"), text("over.md", "new\n"), text("dir/created.md", "c\n", { exclude: "/dir/created.md" })], { root, home: root });
     const res = await applyPlan(items, { root, home: root, excludePath: exclude, manifestFile: manifest, decide: async (i) => (i.file.path === "keep.md" ? "skip" : "write") });
     expect(readFileSync(join(root, "keep.md"), "utf8")).toBe("mine\n");
@@ -70,7 +70,7 @@ describe("apply + undo", () => {
     expect(readFileSync(join(root, "over.md"), "utf8")).toBe("old\n");
     expect(existsSync(join(root, "over.md.bak"))).toBe(false);
     expect(existsSync(join(root, "dir"))).toBe(false);
-    expect(readFileSync(exclude, "utf8")).not.toContain("agentrules");
+    expect(readFileSync(exclude, "utf8")).not.toContain("dotrules");
     expect(existsSync(manifest)).toBe(false);
   });
   it("undo leaves files the user edited since", async () => {

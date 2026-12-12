@@ -41,7 +41,7 @@ const ls = (dir: string, ext: string) => {
 };
 const rel = (root: string, abs: string) => abs.slice(root.length + 1).split("\\").join("/");
 
-/** Find every existing always-on instruction file that has its own rules (not an agentrules bridge). */
+/** Find every existing always-on instruction file that has its own rules (not an dotrules bridge). */
 export function findSources(root: string): Source[] {
   const out: Source[] = [];
   const add = (abs: string, agent: AgentId) => {
@@ -68,7 +68,7 @@ export function findSources(root: string): Source[] {
 
 const stripFrontmatter = (t: string) => t.replace(/^---\r?\n[\s\S]*?\r?\n---\r?\n?/, "");
 const isNoise = (l: string) =>
-  /^\s*@(\.\.\/|\.\/)?AGENTS\.md\s*$/.test(l) || l.includes(SOURCE_MARKER) || /^<!--.*agentrules.*-->$/.test(l.trim()) || /^<!-- Claude Code reads CLAUDE\.md/.test(l.trim());
+  /^\s*@(\.\.\/|\.\/)?AGENTS\.md\s*$/.test(l) || l.includes(SOURCE_MARKER) || /^<!--.*dotrules.*-->$/.test(l.trim()) || /^<!-- Claude Code (reads CLAUDE\.md|skips AGENTS\.md)/.test(l.trim());
 
 const NEG = /\b(never|don'?t|do not|avoid|no longer|must not|shouldn'?t|should not|not)\b/i;
 const FILLER = /\b(never|always|don'?t|do not|avoid|must|must not|should|should not|shouldn'?t|please|not|no longer)\b/gi;

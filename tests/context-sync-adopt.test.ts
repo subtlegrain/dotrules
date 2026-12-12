@@ -18,9 +18,27 @@ describe("context x-ray", () => {
     expect(c.files[2].via).toBe("CLAUDE.md");
     expect(c.alwaysTokens).toBeGreaterThan(0);
   });
-  it("warns when AGENTS.md exists but CLAUDE.md doesn't import it", () => {
-    const c = get(xray({ root: tmp({ "CLAUDE.md": "- x\n", "AGENTS.md": "- y\n" }), home: tmp() }), "claude");
-    expect(c.warnings.join()).toMatch(/no CLAUDE.md imports it/);
+  it("CLAUDE.md without @AGENTS.md: AGENTS.md is ignored and flagged (also for CLAUDE.local.md)", () => {
+    for (const f of ["CLAUDE.md", "CLAUDE.local.md"]) {
+      const c = get(xray({ root: tmp({ [f]: "- x\n", "AGENTS.md": "- y\n" }), home: tmp() }), "claude");
+      expect(c.files.map((x) => x.display)).toEqual([f]);
+      expect(c.warnings.join()).toMatch(/silently ignores AGENTS.md/);
+    }
+  });
+  it("no project CLAUDE.md: Claude Code reads AGENTS.md natively, after the global file", () => {
+    const home = tmp({ ".claude/CLAUDE.md": "- g\n" });
+    const c = get(xray({ root: tmp({ "AGENTS.md": "- y\n" }), home }), "claude");
+    expect(c.files.map((x) => x.display)).toEqual(["~/.claude/CLAUDE.md", "AGENTS.md"]);
+    expect(c.warnings).toEqual([]);
+  });
+  it("every native AGENTS.md reader lists it when it exists", () => {
+    const ctx = xray({ root: tmp({ "AGENTS.md": "- y\n" }), home: tmp() });
+    for (const a of ["claude", "codex", "cursor", "copilot", "windsurf"]) expect(get(ctx, a).files.map((x) => x.display), a).toEqual(["AGENTS.md"]);
+    expect(get(ctx, "gemini").files).toEqual([]);
+  });
+  it("warns when the Devin/Windsurf global rules file passes 6,000 chars", () => {
+    const home = tmp({ ".codeium/windsurf/memories/global_rules.md": "x".repeat(6_100) });
+    expect(get(xray({ root: tmp(), home }), "windsurf").warnings.join()).toMatch(/global rules past 6,000 chars/);
   });
   it("Codex prefers AGENTS.override.md; Gemini follows context.fileName", () => {
     const root = tmp({ "AGENTS.md": "a", "AGENTS.override.md": "b", ".gemini/settings.json": '{"context":{"fileName":"AGENTS.md"}}' });
@@ -32,6 +50,10 @@ describe("context x-ray", () => {
     const root = tmp({ ".cursor/rules/a.mdc": "---\nalwaysApply: true\n---\nx", ".cursor/rules/b.mdc": "---\nglobs: src/**\nalwaysApply: false\n---\ny" });
     expect(get(xray({ root, home: tmp() }), "cursor").files.map((f) => f.mode)).toEqual(["always", "conditional"]);
   });
+  it("project files show relative paths even when the project is inside the home folder", () => {
+    const home = tmp({ "proj/AGENTS.md": "- y\n" });
+    expect(get(xray({ root: join(home, "proj"), home }), "codex").files[0].display).toBe("AGENTS.md");
+  });
   it("imports ignore code spans, fences and emails", () => {
     expect(findImports("see @docs/a.md\n`@b.md`\n```\n@c.md\n```\nmail me@x.com")).toEqual(["docs/a.md"]);
   });
@@ -42,7 +64,7 @@ describe("Devin Desktop (Windsurf)", () => {
     const root = tmp({ ".devin/rules/a.md": `---\ntrigger: always_on\n---\n${"x".repeat(12_500)}`, ".windsurf/rules/b.md": "---\ntrigger: always_on\n---\nold" });
     const w = get(xray({ root, home: tmp() }), "windsurf");
     expect(w.files.map((f) => f.display)).toEqual([".devin/rules/a.md", ".windsurf/rules/b.md"]);
-    expect(w.warnings.join()).toMatch(/\.devin\/rules\/a\.md is \d+ chars/);
+    expect(w.warnings.join()).toMatch(/\.devin\/rules\/a\.md is [\d,]+ chars: .*workspace rules past 12,000/);
   });
   it("adopt merges .windsurf rules and .windsurfrules into AGENTS.md and bridges to .devin/rules", () => {
     const root = tmp({ ".windsurfrules": "- Prefer small PRs over big ones\n", ".windsurf/rules/project.md": "---\ntrigger: always_on\n---\n- Use tabs for Makefiles only\n" });
