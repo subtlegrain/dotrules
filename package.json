@@ -1,5 +1,5 @@
 {
-  "name": "dotrules",
+  "name": "@subtlegrain/dotrules",
   "version": "0.1.0",
   "description": "Set up AI coding agents (Claude Code, Codex, Gemini, Cursor, Copilot, Devin Desktop/Windsurf) with short rules they actually follow, real guardrails, and a clear view of what each agent sees.",
   "keywords": [
@@ -25,7 +25,7 @@
   "license": "MIT",
   "type": "module",
   "bin": {
-    "dotrules": "./dist/cli.js"
+    "dotrules": "dist/cli.js"
   },
   "files": [
     "dist",
