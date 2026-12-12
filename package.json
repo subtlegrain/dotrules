@@ -1,6 +1,6 @@
 {
   "name": "@subtlegrain/dotrules",
-  "version": "0.1.1",
+  "version": "0.1.2",
   "description": "Set up AI coding agents (Claude Code, Codex, Gemini, Cursor, Copilot, Devin Desktop/Windsurf) with short rules they actually follow, real guardrails, and a clear view of what each agent sees.",
   "keywords": [
     "claude-code",
