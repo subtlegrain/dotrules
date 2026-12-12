@@ -38,6 +38,11 @@ describe("cli (built dist/cli.js)", () => {
     expect(existsSync(join(root, "AGENTS.md"))).toBe(false);
   });
 
+  it("--version matches package.json", () => {
+    const { version } = JSON.parse(readFileSync(resolve(__dirname, "..", "package.json"), "utf8"));
+    expect(run(tmp(), ["--version"]).stdout.trim()).toBe(version);
+  });
+
   it("no TTY and no --yes: clear error instead of hanging", () => {
     const r = run(tmp(pkg), ["init"]);
     expect(r.status).toBe(2);

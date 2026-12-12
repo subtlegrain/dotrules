@@ -16,7 +16,8 @@ import { generate, usesSharedSource } from "./templates/index.js";
 import { AGENTS, AGENT_LABELS, type AgentId, type Answers, PRESETS, type Preset, type Scope, type Stack, type Visibility } from "./types.js";
 import { type ApplyResult, type Decision, type ManifestEntry, type PlanItem, type Roots, applyPlan, lineDiff, manifestPath, planAll, readManifest, removeWithBackup, undo } from "./writer.js";
 
-const VERSION = "0.1.0";
+declare const __VERSION__: string;
+const VERSION = typeof __VERSION__ === "string" ? __VERSION__ : "dev";
 
 const HELP = `${pc.bold("dotrules")} - set up AI coding agents with short rules they actually follow
 
@@ -267,7 +268,7 @@ async function askConflict(item: PlanItem): Promise<Decision> {
 
 function printDryRun(items: PlanItem[], excludes: string[], notes: string[]): void {
   const label: Record<PlanItem["status"], string> = { create: pc.green("create"), conflict: pc.yellow("exists → would ask"), merge: pc.cyan("merge keys/lines"), same: pc.dim("unchanged"), invalid: pc.red("invalid, skip") };
-  console.log(pc.bold(`npx @subtlegrain/dotrules --dry-run: ${items.length} file(s), nothing written\n`));
+  console.log(pc.bold(`dotrules --dry-run: ${items.length} file(s), nothing written\n`));
   for (const i of items) {
     console.log(`${pc.bold(shown(i))}  ${label[i.status]}${i.file.enforced ? pc.magenta("  [enforced]") : ""}`);
     console.log(pc.dim(`↳ ${i.file.description}`));

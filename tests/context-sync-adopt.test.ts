@@ -105,6 +105,10 @@ describe("adopt", () => {
     expect(plan.files.map((f) => f.path)).toEqual(expect.arrayContaining(["AGENTS.md", "CLAUDE.md", ".cursor/rules/project.mdc", ".github/copilot-instructions.md"]));
     expect(plan.files.find((f) => f.path === "CLAUDE.md")!.content.startsWith("@AGENTS.md")).toBe(true);
   });
+  it("flags prefer-vs-never contradictions", () => {
+    const plan = planAdopt(tmp({ "CLAUDE.md": "- Prefer named exports\n", ".cursorrules": "- Never use named exports\n" }), pnpmStack);
+    expect(plan.conflicts.join()).toMatch(/Prefer named exports.*Never use named exports/);
+  });
   it("never truncates long rule sets", () => {
     const long = Array.from({ length: 120 }, (_, i) => `- Rule number ${i} about module ${i}`).join("\n");
     expect(planAdopt(tmp({ "CLAUDE.md": long }), pnpmStack).agentsMd).toContain("Rule number 119");

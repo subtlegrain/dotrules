@@ -71,7 +71,8 @@ const isNoise = (l: string) =>
   /^\s*@(\.\.\/|\.\/)?AGENTS\.md\s*$/.test(l) || l.includes(SOURCE_MARKER) || /^<!--.*dotrules.*-->$/.test(l.trim()) || /^<!-- Claude Code (reads CLAUDE\.md|skips AGENTS\.md)/.test(l.trim());
 
 const NEG = /\b(never|don'?t|do not|avoid|no longer|must not|shouldn'?t|should not|not)\b/i;
-const FILLER = /\b(never|always|don'?t|do not|avoid|must|must not|should|should not|shouldn'?t|please|not|no longer)\b/gi;
+// Words that set a rule's strength, not its topic ("prefer X" and "never use X" are about the same X).
+const FILLER = /\b(never|always|don'?t|do not|avoid|must|must not|should|should not|shouldn'?t|please|not|no longer|prefer|use)\b/gi;
 
 /** Rules that say opposite things about the same topic, plus mixed package managers. */
 export function findConflicts(sources: Source[]): string[] {

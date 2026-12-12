@@ -2,6 +2,8 @@
 
 Set up AI coding agents (Claude Code, Codex CLI, Gemini CLI, Cursor, GitHub Copilot, Devin Desktop (formerly Windsurf)) with **short rules they actually follow**, **guardrails for what must never happen**, and a **clear view of what each agent loads**. Everything can be undone.
 
+![dotrules demo: context, doctor and adopt in a messy repo](https://raw.githubusercontent.com/subtlegrain/dotrules/main/docs/dotrules-demo.gif)
+
 ```bash
 npx @subtlegrain/dotrules            # interactive wizard
 npm i -g @subtlegrain/dotrules       # or install once, then just run: dotrules
