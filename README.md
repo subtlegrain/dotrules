@@ -3,7 +3,8 @@
 Set up AI coding agents (Claude Code, Codex CLI, Gemini CLI, Cursor, GitHub Copilot, Devin Desktop (formerly Windsurf)) with **short rules they actually follow**, **guardrails for what must never happen**, and a **clear view of what each agent loads**. Everything can be undone.
 
 ```bash
-npx dotrules            # interactive wizard
+npx @subtlegrain/dotrules            # interactive wizard
+npm i -g @subtlegrain/dotrules       # or install once, then just run: dotrules
 ```
 
 ## Why
@@ -21,6 +22,8 @@ npx dotrules            # interactive wizard
 
 ## Commands
 
+Run each as `npx @subtlegrain/dotrules <command>`, or as `dotrules <command>` after a global install.
+
 | Command | What it does |
 |---|---|
 | `dotrules` / `init` | Wizard: scope (project, global, stealth) → agents → workflow preset → token hygiene → git/attribution/`gh`. |
@@ -31,7 +34,7 @@ npx dotrules            # interactive wizard
 | `dotrules undo` | Revert the last run. Files you edited since are left alone. |
 | `dotrules explain [topic]` | Plain-English guide: what each file does, where it lives, when it loads, common traps. |
 
-Non-interactive: `npx dotrules --yes --preset shipping --agents claude,codex,cursor [--scope stealth] [--hide-attribution] [--private] [--dry-run]`.
+Non-interactive: `npx @subtlegrain/dotrules --yes --preset shipping --agents claude,codex,cursor [--scope stealth] [--hide-attribution] [--private] [--dry-run]`.
 In `--yes` mode, existing files are skipped unless you pass `--force`, which makes a `.bak` backup and then overwrites.
 
 ## What gets written (2+ agents, project scope)

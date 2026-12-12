@@ -86,7 +86,7 @@ export const TOPICS: Record<string, Topic> = {
       "Past ~150 lines, rules start getting skipped, and the ones skipped are hard to predict.",
       "Every line is sent every session: a 300-line file can cost thousands of tokens before you type anything.",
       "Keep only rules the agent gets wrong without them. Vague rules (\"write clean code\") cost tokens and change nothing.",
-      "Check yours: npx dotrules context (what loads, and its cost) and npx dotrules doctor (what to cut).",
+      "Check yours: npx @subtlegrain/dotrules context (what loads, and its cost) and npx @subtlegrain/dotrules doctor (what to cut).",
     ],
   },
   exclude: {
@@ -103,7 +103,7 @@ export const TOPICS: Record<string, Topic> = {
     lines: [
       "Writes your AI files as usual but lists every one in .git/info/exclude.",
       "Claude's file moves to .claude/CLAUDE.md, so the whole .claude/ folder can be excluded in one line.",
-      "Doctor checks that none of them got committed by accident. dotrules undo removes everything again.",
+      "Doctor checks that none of them got committed by accident. `npx @subtlegrain/dotrules undo` removes everything again.",
     ],
   },
   guardrails: {

@@ -59,7 +59,7 @@ export function checkDrift(root: string): { hasSource: boolean; items: DriftItem
     else if (text.includes(BRIDGE_MARKER))
       items.push({ path: b.path, status: "drift", message: `${b.path} was edited by hand; rules belong in AGENTS.md.`, fix: { path: b.path, base: "project", kind: "text", content: expected, description: "Regenerate bridge" } });
     else if (!/AGENTS\.md/.test(text))
-      items.push({ path: b.path, status: "own-rules", message: `${b.path} has its own rules that can drift from AGENTS.md. Run \`dotrules adopt\` to merge them.` });
+      items.push({ path: b.path, status: "own-rules", message: `${b.path} has its own rules that can drift from AGENTS.md. Run \`npx @subtlegrain/dotrules adopt\` to merge them.` });
     else items.push({ path: b.path, status: "ok", message: `${b.path} points at AGENTS.md` });
   }
 
@@ -82,7 +82,7 @@ export function checkDrift(root: string): { hasSource: boolean; items: DriftItem
   return { hasSource: true, items };
 }
 
-export const HOOK_LINE = "npx --yes dotrules sync --check || { echo 'dotrules: AI rule files drifted. Run: npx dotrules sync'; exit 1; }";
+export const HOOK_LINE = "npx --yes @subtlegrain/dotrules sync --check || { echo 'dotrules: AI rule files drifted. Run: npx @subtlegrain/dotrules sync'; exit 1; }";
 
 /** Install a local pre-commit hook. Never overwrites an existing hook. */
 export function installHook(root: string): { installed: boolean; path?: string; reason?: string } {

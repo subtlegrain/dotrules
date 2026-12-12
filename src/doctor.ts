@@ -60,7 +60,7 @@ export function doctor(i: DoctorInput): Section[] {
 
   // 1. Instruction files: size, vagueness, duplicates, stale commands, secrets, conflicts.
   const files = ruleFiles(root, home, env.gitRoot);
-  const lint = files.length ? lintAll(files, i.stack) : [{ level: "warn" as const, check: "files", message: "No AI instruction files found.", fix: "Run `npx dotrules` to create them." }];
+  const lint = files.length ? lintAll(files, i.stack) : [{ level: "warn" as const, check: "files", message: "No AI instruction files found.", fix: "Run `npx @subtlegrain/dotrules` to create them." }];
   sections.push({ title: "Instruction files", findings: lint });
 
   // 2. Wiring: does each agent actually see the shared rules?
@@ -76,7 +76,7 @@ export function doctor(i: DoctorInput): Section[] {
     if (k >= 0) wiring.splice(k, 1);
   }
   for (const d of drift.items)
-    wiring.push({ level: d.status === "ok" ? "pass" : "warn", check: "sync", message: d.message, fix: d.fix ? "Run `npx dotrules sync`." : undefined });
+    wiring.push({ level: d.status === "ok" ? "pass" : "warn", check: "sync", message: d.message, fix: d.fix ? "Run `npx @subtlegrain/dotrules sync`." : undefined });
   sections.push({ title: "Wiring & drift", findings: dedupe(wiring) });
 
   // 3. Git safety.

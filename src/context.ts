@@ -193,7 +193,7 @@ export function xray(o: XrayOptions): AgentContext[] {
   }
   add(cursor, join(o.root, "AGENTS.md"), "always", { note: NATIVE });
   if (add(cursor, join(o.root, ".cursorrules"), "always", { note: "legacy format" }) !== undefined)
-    cursor.warnings.push(".cursorrules is the legacy format: move it to .cursor/rules/*.mdc (dotrules adopt does this).");
+    cursor.warnings.push(".cursorrules is the legacy format: move it to .cursor/rules/*.mdc (npx @subtlegrain/dotrules adopt does this).");
 
   // Copilot: copilot-instructions.md, path-scoped instructions, AGENTS.md for the coding agent.
   const copilot = make("copilot");
@@ -214,7 +214,7 @@ export function xray(o: XrayOptions): AgentContext[] {
   }
   add(windsurf, join(o.root, "AGENTS.md"), "always", { note: NATIVE });
   if (add(windsurf, join(o.root, ".windsurfrules"), "always", { note: "legacy format" }) !== undefined)
-    windsurf.warnings.push(".windsurfrules is the legacy format: move it to .devin/rules/*.md (dotrules adopt does this).");
+    windsurf.warnings.push(".windsurfrules is the legacy format: move it to .devin/rules/*.md (npx @subtlegrain/dotrules adopt does this).");
   for (const f of windsurf.files) {
     const global = f.scope === "global";
     const limit = global ? 6000 : 12000;
@@ -233,7 +233,7 @@ export function xray(o: XrayOptions): AgentContext[] {
 export function formatXray(ctxs: AgentContext[]): string {
   const out: string[] = [];
   const active = ctxs.filter((c) => c.files.length);
-  if (!active.length) return "No agent instruction files found here or in your home folder. Run `npx dotrules` to create some.";
+  if (!active.length) return "No agent instruction files found here or in your home folder. Run `npx @subtlegrain/dotrules` to create some.";
   for (const c of active) {
     out.push(pc.bold(`${AGENT_LABELS[c.agent]}`) + pc.dim(`  ~${c.alwaysTokens.toLocaleString()} tokens loaded every session`));
     c.files.forEach((f, i) => {
