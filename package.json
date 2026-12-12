@@ -1,19 +1,47 @@
 {
   "name": "dotrules",
   "version": "0.1.0",
-  "description": "Set up AI coding agents (Claude Code, Codex, Gemini, Cursor, Copilot, Windsurf) with short rules they actually follow, real guardrails, and a clear view of what each agent sees.",
+  "description": "Set up AI coding agents (Claude Code, Codex, Gemini, Cursor, Copilot, Devin Desktop/Windsurf) with short rules they actually follow, real guardrails, and a clear view of what each agent sees.",
+  "keywords": [
+    "claude-code",
+    "agents-md",
+    "cursor",
+    "copilot",
+    "gemini-cli",
+    "codex",
+    "windsurf",
+    "cli",
+    "devin",
+    "agents"
+  ],
+  "homepage": "https://github.com/subtlegrain/dotrules#readme",
+  "repository": {
+    "type": "git",
+    "url": "git+https://github.com/subtlegrain/dotrules.git"
+  },
+  "bugs": {
+    "url": "https://github.com/subtlegrain/dotrules/issues"
+  },
+  "license": "MIT",
   "type": "module",
-  "bin": { "dotrules": "./dist/cli.js" },
-  "files": ["dist"],
-  "engines": { "node": ">=20" },
+  "bin": {
+    "dotrules": "./dist/cli.js"
+  },
+  "files": [
+    "dist",
+    "README.md",
+    "LICENSE"
+  ],
+  "engines": {
+    "node": ">=20.12"
+  },
   "scripts": {
     "build": "tsup",
     "typecheck": "tsc --noEmit",
     "test": "tsup --silent && vitest run",
-    "dev": "tsup --watch"
+    "dev": "tsup --watch",
+    "prepublishOnly": "tsup && vitest run"
   },
-  "keywords": ["claude-code", "agents-md", "cursor", "copilot", "gemini-cli", "codex", "windsurf", "cli"],
-  "license": "MIT",
   "dependencies": {
     "@clack/prompts": "^1.9.0",
     "picocolors": "^1.1.1"

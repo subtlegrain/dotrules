@@ -65,3 +65,7 @@ pnpm test       # builds, then runs vitest
 ```
 
 Runtime dependencies: `@clack/prompts`, `picocolors`.
+
+## License
+
+MIT
